@@ -5,20 +5,25 @@ import { getExtra } from '@/lib/extra-content';
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from '@/lib/i18n';
 import { getKinkProfileByInvite, unlockPairReport, unlockReport } from '@/lib/kink-store';
 import { isMailConfigured, normalizeEmail, sendPurchaseEmail, type PurchaseKind } from '@/lib/mail';
-import { getSql } from '@/lib/db';
+import { getSql, isUuid } from '@/lib/db';
+import { getQuiz } from '@/lib/quiz-content';
 import { getReport } from '@/lib/report-content';
-import { PAIR_KIND, REPORT_KIND, moneyLabel, stripe } from '@/lib/stripe';
+import { PAIR_KIND, PREMIUM_PRODUCT_CODE, REPORT_KIND, moneyLabel, stripe } from '@/lib/stripe';
 
 // What a paid Checkout session bought, read from its metadata.
 export type Bought =
   | { kind: 'report'; profile: string }
-  | { kind: 'pair'; buyer: string; partner: string };
+  | { kind: 'pair'; buyer: string; partner: string }
+  | { kind: 'premium'; user: string };
 
 export function boughtBy(session: Stripe.Checkout.Session): Bought | null {
   const m = session.metadata ?? {};
   if (session.payment_status !== 'paid') return null;
   if (m.kind === REPORT_KIND && m.profile) return { kind: 'report', profile: m.profile };
   if (m.kind === PAIR_KIND && m.profile && m.partner) return { kind: 'pair', buyer: m.profile, partner: m.partner };
+  // Premium carries no `kind`, so that sessions opened before this check existed
+  // are still recognised.
+  if (!m.kind && m.product_code === PREMIUM_PRODUCT_CODE && isUuid(m.user_id)) return { kind: 'premium', user: m.user_id };
   return null;
 }
 
@@ -86,6 +91,16 @@ export async function fulfil(session: Stripe.Checkout.Session): Promise<{ bought
     return { bought, confirmed };
   }
 
+  if (bought.kind === 'premium') {
+    const granted = await getSql()`
+      insert into entitlements (user_id, product_code, source, stripe_payment_intent_id)
+      values (${bought.user}, ${PREMIUM_PRODUCT_CODE}, 'stripe', ${payment})
+      on conflict (user_id, product_code) do nothing returning user_id`;
+    if (granted.length > 0) await countEvent('premium_paid', locale);
+    const confirmed = await confirmByEmail(session, 'premium', getQuiz(locale).premiumProduct, url('/'), false);
+    return { bought, confirmed };
+  }
+
   if (await unlockPairReport(bought.buyer, bought.partner, payment)) await countEvent('pair_paid', locale);
   const buyer = await getKinkProfileByInvite(bought.buyer);
   const confirmed = buyer
@@ -95,7 +110,7 @@ export async function fulfil(session: Stripe.Checkout.Session): Promise<{ bought
 }
 
 // For the page the buyer returns to: fetch the Checkout session named in the
-// URL and unlock what it paid for. Null when it is not a paid report session.
+// URL and unlock what it paid for. Null when it is not a paid session.
 export async function fulfilReturn(sessionId: string): Promise<Bought | null> {
   if (!stripe || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return null;
   try {

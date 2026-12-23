@@ -78,7 +78,7 @@ export default async function SessionPage({
     // If Partner B accessing for the first time and is anonymous
     let userId = role === "partner_a" ? session.partner_a_user_id : session.partner_b_user_id;
     if (role === "partner_b" && !userId) {
-      const res = await joinSession(id);
+      const res = await joinSession(id, token);
       userId = res.userId;
     }
 
@@ -93,12 +93,20 @@ export default async function SessionPage({
         from answers where session_id = ${id}`;
 
       const myUserId = role === "partner_a" ? session.partner_a_user_id : session.partner_b_user_id;
-      return <ComparisonView session={session} questions={questions} answers={answers} myUserId={myUserId} locale={locale} t={t} />;
+      return <ComparisonView session={session} questions={questions} answers={answers} myUserId={myUserId} token={token} locale={locale} t={t} />;
     }
 
     // If I'm done but partner isn't, show invite/waiting
     if (isCompletedByMe) {
-      return <InvitePartner sessionId={id} session={session} role={role} tokenB={session.partner_b_access_token} locale={locale} t={t} />;
+      return (
+        <InvitePartner
+          sessionId={id}
+          partnerJoined={!!session.partner_b_user_id}
+          invite={role === "partner_a" ? { token, tokenB: session.partner_b_access_token } : null}
+          locale={locale}
+          t={t}
+        />
+      );
     }
 
     // Otherwise, show questionnaire

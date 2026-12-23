@@ -10,14 +10,28 @@ import { QRCodeSVG } from "qrcode.react";
 import { localePath, type Locale } from "@/lib/i18n";
 import type { QuizContent } from "@/lib/quiz-content";
 
-export default function InvitePartner({ sessionId, session, role, tokenB, locale, t }: { sessionId: string, session: any, role: string, tokenB: string, locale: Locale, t: QuizContent }) {
+// Shown to a partner who has finished while the other has not. Partner A gets
+// the ways to invite; partner B (invite = null) only waits.
+export default function InvitePartner({
+  sessionId,
+  partnerJoined,
+  invite,
+  locale,
+  t,
+}: {
+  sessionId: string;
+  partnerJoined: boolean;
+  invite: { token: string; tokenB: string } | null;
+  locale: Locale;
+  t: QuizContent;
+}) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [canShare, setCanShare] = useState(false);
 
-  const inviteLink = typeof window !== 'undefined'
-    ? `${window.location.origin}${localePath(locale, `/session/${sessionId}?token=${tokenB}`)}`
+  const inviteLink = invite && typeof window !== 'undefined'
+    ? `${window.location.origin}${localePath(locale, `/session/${sessionId}?token=${invite.tokenB}`)}`
     : '';
 
   const [copied, setCopied] = useState(false);
@@ -28,9 +42,10 @@ export default function InvitePartner({ sessionId, session, role, tokenB, locale
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!invite) return;
     setLoading(true);
     try {
-      await invitePartner(sessionId, email);
+      await invitePartner(sessionId, invite.token, email);
       setEmail("");
     } catch (error) {
       console.error(error);
@@ -60,8 +75,7 @@ export default function InvitePartner({ sessionId, session, role, tokenB, locale
     } catch { /* user cancelled */ }
   };
 
-  const waitingForPartner = role === 'partner_a' && !session.partner_b_user_id;
-  const waitingForCompletion = !waitingForPartner;
+  const waitingForPartner = !!invite && !partnerJoined;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 py-12">
@@ -69,10 +83,14 @@ export default function InvitePartner({ sessionId, session, role, tokenB, locale
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">{t.doneTitle}</CardTitle>
           <CardDescription>
-            {t.doneText}
+            {invite ? t.doneText : t.doneTextGuest}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <Button className="w-full" variant={invite ? 'outline' : 'default'} onClick={() => window.location.reload()}>
+            {t.checkResults}
+          </Button>
+          {invite && (<>
           {/* Copy link */}
           <div className="space-y-3">
             <p className="text-sm font-medium text-center">{t.shareLinkPrompt}</p>
@@ -156,6 +174,7 @@ export default function InvitePartner({ sessionId, session, role, tokenB, locale
               {loading ? t.sending : t.sendInvite}
             </Button>
           </form>
+          </>)}
         </CardContent>
       </Card>
 

@@ -15,6 +15,7 @@ export const EVENTS = [
   'kink_result_view',
   'kink_compare_view',
   'invite_copied',
+  'invite_shared',
   'report_buy_click',
   'report_paid',
   'report_view',

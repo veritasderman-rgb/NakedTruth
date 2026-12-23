@@ -63,6 +63,7 @@ export const de: ExtraContent = {
     shareHint: 'Geteilt werden nur deine drei vollsten Kelche – ohne Link zu deinem Ergebnis und ohne deine übrigen Antworten.',
     shareCopied: 'Link kopiert',
     shareText: 'Meine vollsten Kelche im Kinkometr. Und deine?',
+    inviteText: 'Mach denselben Test wie ich. Wir sehen nur, was keiner von uns abgelehnt hat.',
     shareMetaTitle: 'Meine Kelche im Kinkometr: {cups}',
     shareMetaDesc: 'Das Kinkometr misst {n} Bereiche dessen, was dich im Bett reizt. Anonym, kostenlos und in wenigen Minuten.',
     shareKicker: 'Die vollsten Kelche von jemandem',

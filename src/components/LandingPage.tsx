@@ -38,7 +38,7 @@ export default async function LandingPage({ which }: { which: LandingKey }) {
   const x = getExtra(locale);
   const page = x.landing[which];
   const { mode } = LANDINGS[which];
-  const start = localePath(locale, mode === 'full' ? '/kinkometr' : `/kinkometr?mode=${mode}`);
+  const start = localePath(locale, `/kinkometr?mode=${mode}`);
   const faqLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',

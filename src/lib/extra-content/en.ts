@@ -63,6 +63,7 @@ export const en: ExtraContent = {
     shareHint: 'Only your three fullest cups are shared, with no link to your result and none of your other answers.',
     shareCopied: 'Link copied',
     shareText: 'My fullest cups in Kinkometr. What are yours?',
+    inviteText: 'Take the same test I did. We’ll only see what neither of us turned down.',
     shareMetaTitle: 'My Kinkometr cups: {cups}',
     shareMetaDesc: 'Kinkometr measures {n} areas of what turns you on in bed. Anonymous, free and done in a few minutes.',
     shareKicker: "Someone's fullest cups",

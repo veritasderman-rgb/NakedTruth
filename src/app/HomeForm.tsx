@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { startSession } from "./actions/session";
@@ -22,6 +22,7 @@ export default function HomeForm({
   locale,
   t,
   premiumPrice,
+  premiumNotice,
 }: {
   isConfigured: boolean;
   missingVars: string[];
@@ -29,6 +30,8 @@ export default function HomeForm({
   t: QuizContent;
   // Formatted one-time premium price for this locale, e.g. "29 Kč".
   premiumPrice: string;
+  // Outcome of a returning Stripe Checkout, verified on the server.
+  premiumNotice: 'success' | 'cancelled' | 'unverified' | null;
 }) {
   const TIER_OPTIONS: { value: TierPref; label: string; desc: string }[] = [
     { value: 'vanilla', label: t.tierVanilla, desc: t.tierVanillaDesc },
@@ -69,16 +72,9 @@ export default function HomeForm({
   const [selectedPack, setSelectedPack] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<{ userId: string } | null>(null);
   const [waiver, setWaiver] = useState(false);
-  const [premiumNotice, setPremiumNotice] = useState<'success' | 'cancelled' | null>(null);
 
   const premiumMode = selectedPack !== null;
   const showSpiceControls = tierPref !== 'vanilla' && !premiumMode;
-
-  // Surface the outcome of a returning Stripe Checkout redirect.
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get('premium');
-    if (p === 'success' || p === 'cancelled') setPremiumNotice(p);
-  }, []);
 
   const toggleTheme = (value: string) =>
     setThemes((prev) =>
@@ -158,6 +154,11 @@ export default function HomeForm({
       {premiumNotice === 'success' && (
         <div className="mt-8 rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-200 border border-emerald-500/40">
           {t.premiumSuccess}
+        </div>
+      )}
+      {premiumNotice === 'unverified' && (
+        <div className="mt-8 rounded-md bg-yellow-500/10 p-3 text-sm text-yellow-200 border border-yellow-500/40">
+          {t.premiumUnverified}
         </div>
       )}
       {premiumNotice === 'cancelled' && (

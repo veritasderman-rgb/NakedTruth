@@ -11,6 +11,7 @@ const dict = {
   cfgMissingHint: 'Přidejte tyto proměnné do nastavení projektu na Vercelu.',
   premiumSuccess: 'Premium odemčeno 🎉 Vyberte balíček a zadejte stejný e-mail, se kterým jste platili.',
   premiumCancelled: 'Platba byla zrušena. Můžete to zkusit znovu, kdykoli budete chtít.',
+  premiumUnverified: 'Platbu se teď nepodařilo ověřit. Pokud jste zaplatili, obnovte za chvíli tuto stránku.',
   whichQuestions: 'Jaké otázky chcete?',
   tierVanilla: 'Vztahy & soužití',
   tierVanillaDesc: 'Každodenní život, komunikace, hodnoty a plány do budoucna',
@@ -96,6 +97,8 @@ const dict = {
   sendInvite: 'Poslat pozvánku',
   waitingJoin: 'Čekáme, až se partner připojí...',
   waitingFinish: 'Čekáme na dokončení partnerem...',
+  doneTextGuest: 'Máte hotovo. Partner ještě odpovídá, výsledky se tu objeví, až dokončí.',
+  checkResults: 'Zkontrolovat výsledky',
 
   // --- Comparison
   resultsTitle: 'Výsledky kola',
