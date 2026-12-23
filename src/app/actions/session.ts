@@ -118,15 +118,28 @@ export async function startSession(
   await openSession(sql, created.id, await getLocale());
 }
 
-export async function joinSession(sessionId: string) {
+// Attaches an anonymous partner B on their first visit. Needs partner B's own
+// token, and never replaces a partner who is already attached.
+export async function joinSession(sessionId: string, token: string) {
   const sql = getSql();
+  if (!isUuid(sessionId) || !isUuid(token)) throw new Error('Neplatná relace');
 
-  const [session] = await sql`select couple_id from sessions where id = ${sessionId}`;
+  const [session] = await sql`
+    select couple_id, partner_b_user_id from sessions
+    where id = ${sessionId} and partner_b_access_token = ${token}`;
   if (!session) throw new Error('Relace nebyla nalezena');
+  if (session.partner_b_user_id) return { success: true, userId: session.partner_b_user_id as string };
 
   // Create anonymous User B and attach them to the session + couple
   const userId = await getOrCreateUser(sql);
-  await sql`update sessions set partner_b_user_id = ${userId} where id = ${sessionId}`;
+  const attached = await sql`
+    update sessions set partner_b_user_id = ${userId}
+    where id = ${sessionId} and partner_b_user_id is null returning id`;
+  if (attached.length === 0) {
+    // Opened twice at once: the other request won, use its user.
+    const [now] = await sql`select partner_b_user_id from sessions where id = ${sessionId}`;
+    return { success: true, userId: now.partner_b_user_id as string };
+  }
   await sql`
     insert into couple_members (couple_id, user_id, role)
     values (${session.couple_id}, ${userId}, 'partner_b')
@@ -215,21 +228,31 @@ async function maybeSendResultsEmail(sql: Sql, sessionId: string) {
   }
 }
 
-export async function invitePartner(sessionId: string, partnerBEmail?: string) {
+// Only partner A (proved by their token) may invite. The result carries
+// partner B's link, so it must never be handed out for a session id alone.
+export async function invitePartner(sessionId: string, token: string, partnerBEmail?: string) {
   const sql = getSql();
+  if (!isUuid(sessionId) || !isUuid(token)) throw new Error('Neplatná relace');
   const normalizedEmail = partnerBEmail?.toLowerCase().trim();
 
   // 1. Session and couple info
-  const [session] = await sql`select couple_id, partner_b_access_token from sessions where id = ${sessionId}`;
+  const [session] = await sql`
+    select couple_id, partner_b_access_token, partner_b_completed_at from sessions
+    where id = ${sessionId} and partner_a_access_token = ${token}`;
   if (!session) throw new Error('Session not found');
 
-  // 2. Get or create User B, attach to session + couple
-  const userBId = await getOrCreateUser(sql, normalizedEmail);
-  await sql`update sessions set partner_b_user_id = ${userBId} where id = ${sessionId}`;
-  await sql`
-    insert into couple_members (couple_id, user_id, role)
-    values (${session.couple_id}, ${userBId}, 'partner_b')
-    on conflict do nothing`;
+  // 2. Get or create User B, attach to session + couple. Once B has answered,
+  // the answers belong to the attached user, who must not be replaced.
+  if (!session.partner_b_completed_at) {
+    const userBId = await getOrCreateUser(sql, normalizedEmail);
+    await sql`
+      update sessions set partner_b_user_id = ${userBId}
+      where id = ${sessionId} and partner_b_completed_at is null`;
+    await sql`
+      insert into couple_members (couple_id, user_id, role)
+      values (${session.couple_id}, ${userBId}, 'partner_b')
+      on conflict do nothing`;
+  }
 
   // 3. Send email if provided
   // The invite goes out in the language the inviter is using right now.
@@ -244,8 +267,20 @@ export async function invitePartner(sessionId: string, partnerBEmail?: string) {
   return { success: true, inviteLink };
 }
 
-export async function generateNextSession(coupleId: string, userId: string, questionCount?: number, tierPref?: string) {
+// Starts another round for the couple of a session the caller took part in. The
+// couple and the user come from the token, never from the client.
+export async function generateNextSession(sessionId: string, token: string, questionCount?: number, tierPref?: string) {
   const sql = getSql();
+  if (!isUuid(sessionId) || !isUuid(token)) throw new Error('Neplatná relace');
+
+  const [current] = await sql`
+    select couple_id,
+           case when partner_a_access_token = ${token}::uuid then partner_a_user_id else partner_b_user_id end as user_id
+    from sessions
+    where id = ${sessionId} and ${token}::uuid in (partner_a_access_token, partner_b_access_token)`;
+  if (!current?.user_id) throw new Error('Relace nebyla nalezena');
+  const coupleId: string = current.couple_id;
+  const userId: string = current.user_id;
 
   // Inherit intensity/theme preferences from the couple's latest session so a
   // repeat round keeps the same spice settings the pair originally chose.

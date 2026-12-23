@@ -11,6 +11,7 @@ export const en: QuizContent = {
   cfgMissingHint: 'Add these variables to the project settings on Vercel.',
   premiumSuccess: 'Premium unlocked 🎉 Pick a pack and enter the same e-mail you paid with.',
   premiumCancelled: 'The payment was cancelled. You can try again whenever you like.',
+  premiumUnverified: 'We couldn’t verify the payment just now. If you have paid, refresh this page in a moment.',
   whichQuestions: 'What kind of questions do you want?',
   tierVanilla: 'Relationship & life together',
   tierVanillaDesc: 'Everyday life, communication, values and plans for the future',
@@ -96,6 +97,8 @@ export const en: QuizContent = {
   sendInvite: 'Send invitation',
   waitingJoin: 'Waiting for your partner to join...',
   waitingFinish: 'Waiting for your partner to finish...',
+  doneTextGuest: 'You’re all done. Your partner is still answering; the results will appear here once they finish.',
+  checkResults: 'Check for results',
 
   // --- Comparison
   resultsTitle: 'Round results',

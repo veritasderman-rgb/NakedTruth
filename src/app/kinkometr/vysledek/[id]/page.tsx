@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import KinkShell from '@/components/kink/Shell';
 import CupGlass from '@/components/kink/CupGlass';
-import CopyLink from '@/components/kink/CopyLink';
+import InviteLink from '@/components/kink/InviteLink';
+import { getQuiz } from '@/lib/quiz-content';
 import Tip from '@/components/kink/Tip';
 import DeleteResult from '@/components/kink/DeleteResult';
 import Track from '@/components/Track';
@@ -225,7 +226,9 @@ export default async function KinkResultPage({ params }: { params: Promise<{ id:
           <p className="text-xs text-muted-foreground">
             {single && invited.length === 0 && !inviter ? t.sendLinkSingle : t.sendLink} {t.compareLead}
           </p>
-          <CopyLink
+          <InviteLink
+            text={x.inviteText}
+            shareLabel={getQuiz(locale).share}
             path={href(`/kinkometr?partner=${profile.inviteToken}`)}
             label={invited.length > 0 ? t.copyInviteAgain : t.copyInvite}
             copiedLabel={t.copied}

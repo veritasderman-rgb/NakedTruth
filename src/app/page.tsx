@@ -10,6 +10,7 @@ import { fmt, localePath } from "@/lib/i18n";
 import { CUPS, CUP_BY_KEY } from "@/lib/kink";
 import { getContent } from "@/lib/kink-content";
 import { getLocale } from "@/lib/locale";
+import { fulfilReturn } from "@/lib/purchase";
 import { isAppUrlKnown } from "@/lib/app-url";
 import { getQuiz } from "@/lib/quiz-content";
 import { premiumPriceLabel } from "@/lib/stripe";
@@ -30,7 +31,16 @@ const HERO = [
   { cup: CUP_BY_KEY.verbal, fill: 30 },
 ];
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ premium?: string; paid?: string }> }) {
+  const { premium, paid } = await searchParams;
+  // Back from the checkout: verify the payment with Stripe and unlock premium
+  // here, so that it does not depend on the webhook.
+  let premiumNotice: 'success' | 'cancelled' | 'unverified' | null = null;
+  if (premium === 'cancelled') premiumNotice = 'cancelled';
+  else if (premium === 'success') {
+    const bought = typeof paid === 'string' ? await fulfilReturn(paid) : null;
+    premiumNotice = bought?.kind === 'premium' ? 'success' : 'unverified';
+  }
   const locale = await getLocale();
   const c = getContent(locale);
   const t = c.ui;
@@ -86,7 +96,7 @@ export default async function Home() {
           <p className="glass rounded-lg p-3 text-xs italic">{q.quizNote}</p>
         </div>
 
-        <HomeForm isConfigured={isConfigured} missingVars={missingVars} locale={locale} t={q} premiumPrice={premiumPriceLabel(locale)} />
+        <HomeForm isConfigured={isConfigured} missingVars={missingVars} locale={locale} t={q} premiumPrice={premiumPriceLabel(locale)} premiumNotice={premiumNotice} />
       </section>
 
       <div className="mt-12 w-full">

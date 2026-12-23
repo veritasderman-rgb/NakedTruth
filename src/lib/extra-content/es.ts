@@ -63,6 +63,7 @@ export const es: ExtraContent = {
     shareHint: 'Solo se comparten tus tres copas más llenas, sin enlace a tu resultado ni al resto de tus respuestas.',
     shareCopied: 'Enlace copiado',
     shareText: 'Mis copas más llenas en el Kinkometr. ¿Y las tuyas?',
+    inviteText: 'Haz el mismo test que yo. Solo veremos lo que ni tú ni yo hemos rechazado.',
     shareMetaTitle: 'Mis copas en el Kinkometr: {cups}',
     shareMetaDesc: 'El Kinkometr mide {n} áreas de lo que te atrae en la cama. De forma anónima, gratis y en pocos minutos.',
     shareKicker: 'Las copas más llenas de alguien',

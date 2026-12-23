@@ -63,6 +63,7 @@ export default async function KinkometrPage({
         content={test}
         initialMode={lockedMode ?? (isKinkMode(mode) ? mode : 'full')}
         lockedMode={lockedMode !== null}
+        modeChosen={lockedMode === null && isKinkMode(mode)}
         inviteToken={inviteToken}
         isConfigured={isDbConfigured()}
       />

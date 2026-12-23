@@ -18,6 +18,8 @@ function preferred(header: string | null): Locale | null {
   for (const part of header.split(',')) {
     const tag = part.split(';')[0].trim().toLowerCase().split('-')[0];
     if (isLocale(tag)) return tag;
+    // Slovak readers understand the Czech original better than English.
+    if (tag === 'sk') return 'cs';
   }
   return 'en';
 }

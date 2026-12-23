@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,36 @@ import { fmt, localePath, type Locale } from "@/lib/i18n";
 import { track } from "@/lib/track";
 import type { QuizContent } from "@/lib/quiz-content";
 
+// Unfinished answers are kept in this browser only, under the participant's own
+// token, so a reload or a closed tab does not throw them away.
+const PROGRESS_PREFIX = 'nt_quiz_progress_';
+const PROGRESS_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
+// Answers to the first questions, in order. Null when there is nothing usable.
+function readProgress(key: string, questions: any[]): any[] | null {
+  try {
+    const p = JSON.parse(window.localStorage.getItem(key) ?? 'null');
+    if (!p || !Array.isArray(p.answers) || p.answers.length === 0) return null;
+    if (Date.now() - p.at > PROGRESS_MAX_AGE) {
+      window.localStorage.removeItem(key);
+      return null;
+    }
+    const fits = p.answers.length <= questions.length && p.answers.every((a: any, i: number) => a?.questionId === questions[i].id && typeof a.value === 'string');
+    return fits ? p.answers : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeProgress(key: string, answers: any[]) {
+  try {
+    if (answers.length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify({ at: Date.now(), answers }));
+  } catch {
+    // storage full or blocked: the quiz still works, it just cannot resume
+  }
+}
+
 export default function QuestionnaireForm({ sessionId, token, questions, t, locale }: { sessionId: string, token: string, questions: any[], t: QuizContent, locale: Locale }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<any[]>([]);
@@ -20,6 +50,22 @@ export default function QuestionnaireForm({ sessionId, token, questions, t, loca
   const [error, setError] = useState<string | null>(null);
   // Answers are about sex life: explicit consent is needed before the first one.
   const [consent, setConsent] = useState(false);
+
+  const progressKey = PROGRESS_PREFIX + token;
+
+  // Pick up where this browser left off. Saved answers imply the consent, which
+  // is required before the first of them. A fully answered quiz whose submit
+  // failed reopens on its last question.
+  useEffect(() => {
+    const saved = readProgress(progressKey, questions);
+    if (!saved) return;
+    const index = Math.min(saved.length, questions.length - 1);
+    setAnswers(saved.slice(0, index));
+    setCurrentIndex(index);
+    setCurrentValue(saved[index]?.value ?? null);
+    setConsent(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressKey]);
 
   const currentQuestion = questions[currentIndex];
   const progress = ((currentIndex) / questions.length) * 100;
@@ -47,6 +93,7 @@ export default function QuestionnaireForm({ sessionId, token, questions, t, loca
       kind: currentQuestion.kind,
       value: currentValue
     }];
+    writeProgress(progressKey, newAnswers);
 
     if (currentIndex < questions.length - 1) {
       setAnswers(newAnswers);
@@ -63,6 +110,7 @@ export default function QuestionnaireForm({ sessionId, token, questions, t, loca
       const prevAnswer = answers[answers.length - 1];
       setCurrentValue(prevAnswer?.value ?? null);
       setAnswers(answers.slice(0, -1));
+      writeProgress(progressKey, answers.slice(0, -1));
       setCurrentIndex(currentIndex - 1);
     }
   };
@@ -72,6 +120,7 @@ export default function QuestionnaireForm({ sessionId, token, questions, t, loca
     setError(null);
     try {
       await submitAnswers(sessionId, token, finalAnswers);
+      writeProgress(progressKey, []);
       track('quiz_submitted');
       window.location.reload();
     } catch (err: any) {

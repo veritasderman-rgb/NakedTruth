@@ -13,6 +13,7 @@ export const fr: QuizContent = {
   cfgMissingHint: 'Ajoute ces variables dans les réglages du projet sur Vercel.',
   premiumSuccess: 'Premium débloqué 🎉 Choisis un pack et saisis le même e-mail que pour le paiement.',
   premiumCancelled: 'Le paiement a été annulé. Tu peux réessayer quand tu veux.',
+  premiumUnverified: 'Le paiement n’a pas pu être vérifié pour l’instant. Si tu as payé, actualise cette page dans un moment.',
   whichQuestions: 'Quel genre de questions ?',
   tierVanilla: 'Couple & vie à deux',
   tierVanillaDesc: 'Quotidien, communication, valeurs et projets d’avenir',
@@ -98,6 +99,8 @@ export const fr: QuizContent = {
   sendInvite: 'Envoyer l’invitation',
   waitingJoin: 'On attend que ton ou ta partenaire nous rejoigne...',
   waitingFinish: 'On attend que ton ou ta partenaire termine...',
+  doneTextGuest: 'C’est terminé pour toi. L’autre personne répond encore, les résultats s’afficheront ici ensuite.',
+  checkResults: 'Voir si c’est prêt',
 
   // --- Comparison
   resultsTitle: 'Résultats de la manche',

@@ -14,7 +14,7 @@ The whole site exists in Czech, English, German, French and Spanish: Kinkometr, 
 Stripe Checkout, enabled by `STRIPE_SECRET_KEY`:
 
 - **Detailed Kinkometr report** (`/kinkometr/rozbor/[id]`, 79 Kč / 3.49 €) — unlocked per result. The report page verifies the payment with Stripe on return, so it works without a webhook; the webhook unlocks it too if configured.
-- **Premium packs** for the couples quiz (29 Kč / 1.49 €) — needs the webhook and `STRIPE_WEBHOOK_SECRET`.
+- **Premium packs** for the couples quiz (29 Kč / 1.49 €) — also verified with Stripe on return. The webhook (`STRIPE_WEBHOOK_SECRET`) is the safety net for buyers who close the tab before returning.
 - **Tip jar** (`/api/tip`) — no webhook needed.
 
 ## Legal pages, consent and measurement

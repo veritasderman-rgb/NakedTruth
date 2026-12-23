@@ -99,6 +99,7 @@ export default function KinkTest({
   content,
   initialMode,
   lockedMode,
+  modeChosen,
   inviteToken,
   isConfigured,
 }: {
@@ -106,6 +107,8 @@ export default function KinkTest({
   content: TestContent;
   initialMode: KinkMode;
   lockedMode: boolean;
+  // The visitor already picked the test (landing page, home): do not ask again.
+  modeChosen: boolean;
   inviteToken: string | null;
   isConfigured: boolean;
 }) {
@@ -113,6 +116,7 @@ export default function KinkTest({
   const t = content.ui;
   const x = content.extra;
   const [mode, setMode] = useState<KinkMode>(initialMode);
+  const [pickMode, setPickMode] = useState(!modeChosen);
   const [adult, setAdult] = useState(false);
   const [single, setSingle] = useState<boolean | null>(null);
   const [lowDesire, setLowDesire] = useState<boolean | null>(null);
@@ -170,12 +174,12 @@ export default function KinkTest({
       // Only send deeper answers for cups that are still selected.
       const keep = new Set([...round1, ...round2].map((q) => q.id));
       const clean = Object.fromEntries(Object.entries(answers).filter(([id]) => keep.has(id)));
-      track(inviteToken ? 'kink_saved_invited' : 'kink_saved');
       const { id, partnerToken } = await saveKinkProfile(mode, clean, {
         inviteToken,
         context: { single: single === true, lowDesire: lowDesire === true },
         missing,
       });
+      track(inviteToken ? 'kink_saved_invited' : 'kink_saved');
       clearProgress();
       router.push(localePath(locale, partnerToken ? `/kinkometr/porovnani/${id}/${partnerToken}` : `/kinkometr/vysledek/${id}`));
     } catch (err: any) {
@@ -232,12 +236,19 @@ export default function KinkTest({
           </div>
         )}
 
-        <div className="glass rounded-xl p-4 text-sm">
-          <p className="font-semibold">{t.unsureTitle}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t.unsureText}</p>
-        </div>
+        {!lockedMode && !pickMode && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-primary bg-primary/10 p-3">
+            <span className="text-sm font-semibold text-primary">
+              {content.modes[mode].label}{' '}
+              <span className="text-[11px] font-normal text-muted-foreground">{fmt(t.minutes, { n: MODE_MINUTES[mode] })}</span>
+            </span>
+            <button type="button" onClick={() => setPickMode(true)} className="shrink-0 text-xs text-muted-foreground underline">
+              {t.pickTest}
+            </button>
+          </div>
+        )}
 
-        {!lockedMode && (
+        {!lockedMode && pickMode && (
           <div className="space-y-2">
             <p className="ml-1 text-xs font-medium text-muted-foreground">{t.pickTest}</p>
             {MODE_KEYS.map((m) => (
@@ -259,35 +270,6 @@ export default function KinkTest({
             ))}
           </div>
         )}
-
-        <div className="space-y-2">
-          {GROUP_KEYS.filter((g) => cups.some((c) => c.group === g)).map((g) => (
-            <div key={g}>
-              <p className="text-[11px] font-medium text-muted-foreground">{content.groups[g].label}</p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {cups.filter((c) => c.group === g).map((c) => (
-                  <span key={c.key} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: `${c.color}88`, color: c.color }}>
-                    {content.cups[c.key].label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-3">
-          <p className="ml-1 text-xs font-medium text-muted-foreground">
-            {t.aboutYou} <span className="font-normal opacity-70">{t.aboutYouHint}</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Chip active={single === false} onClick={() => setSingle(single === false ? null : false)}>{t.hasPartner}</Chip>
-            <Chip active={single === true} onClick={() => setSingle(single === true ? null : true)}>{t.isSingle}</Chip>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Chip active={lowDesire === false} onClick={() => setLowDesire(lowDesire === false ? null : false)}>{t.sexImportant}</Chip>
-            <Chip active={lowDesire === true} onClick={() => setLowDesire(lowDesire === true ? null : true)}>{t.sexNotImportant}</Chip>
-          </div>
-        </div>
 
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input
@@ -316,6 +298,26 @@ export default function KinkTest({
         <p className="text-center text-[11px] text-muted-foreground">
           {t.footAnon} {single === true ? t.footSingle : t.footPrivate}
         </p>
+
+        <div className="glass rounded-xl p-4 text-sm">
+          <p className="font-semibold">{t.unsureTitle}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t.unsureText}</p>
+        </div>
+
+        <div className="space-y-2">
+          {GROUP_KEYS.filter((g) => cups.some((c) => c.group === g)).map((g) => (
+            <div key={g}>
+              <p className="text-[11px] font-medium text-muted-foreground">{content.groups[g].label}</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {cups.filter((c) => c.group === g).map((c) => (
+                  <span key={c.key} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: `${c.color}88`, color: c.color }}>
+                    {content.cups[c.key].label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -382,6 +384,20 @@ export default function KinkTest({
           placeholder={t.missingPlaceholder}
           className="w-full rounded-xl border bg-transparent p-3 text-sm outline-none focus:border-primary"
         />
+        <div className="space-y-3">
+          <p className="ml-1 text-xs font-medium text-muted-foreground">
+            {t.aboutYou} <span className="font-normal opacity-70">{t.aboutYouHint}</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Chip active={single === false} onClick={() => setSingle(single === false ? null : false)}>{t.hasPartner}</Chip>
+            <Chip active={single === true} onClick={() => setSingle(single === true ? null : true)}>{t.isSingle}</Chip>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip active={lowDesire === false} onClick={() => setLowDesire(lowDesire === false ? null : false)}>{t.sexImportant}</Chip>
+            <Chip active={lowDesire === true} onClick={() => setLowDesire(lowDesire === true ? null : true)}>{t.sexNotImportant}</Chip>
+          </div>
+        </div>
+
         <Button className="w-full" size="lg" disabled={saving} onClick={submit}>
           {saving ? t.saving : t.showCups}
         </Button>

@@ -31,7 +31,7 @@ function formatValue(val: any, kind: string, t: QuizContent, labels?: { low: str
   return val;
 }
 
-export default function ComparisonView({ session, questions, answers, myUserId, locale, t }: { session: any, questions: any[], answers: any[], myUserId: string, locale: Locale, t: QuizContent }) {
+export default function ComparisonView({ session, questions, answers, myUserId, token, locale, t }: { session: any, questions: any[], answers: any[], myUserId: string, token: string, locale: Locale, t: QuizContent }) {
   const [generating, setGenerating] = useState(false);
   const [revealedCount, setRevealedCount] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
@@ -84,7 +84,7 @@ export default function ComparisonView({ session, questions, answers, myUserId, 
   const handleNextSession = async () => {
     setGenerating(true);
     try {
-      await generateNextSession(session.couple_id, myUserId);
+      await generateNextSession(session.id, token);
     } catch (error) {
       console.error(error);
       setGenerating(false);

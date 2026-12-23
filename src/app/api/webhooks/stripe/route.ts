@@ -1,19 +1,14 @@
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe';
-import { getSql, isUuid } from '@/lib/db';
-import { PAIR_KIND, REPORT_KIND } from '@/lib/stripe';
+import { getSql } from '@/lib/db';
 import { countEvent } from '@/lib/events';
-import { confirmByEmail, fulfil, sessionLocale } from '@/lib/purchase';
-import { appUrl } from '@/lib/app-url';
-import { localePath } from '@/lib/i18n';
-import { getQuiz } from '@/lib/quiz-content';
+import { fulfil } from '@/lib/purchase';
 
 export const dynamic = 'force-dynamic';
 
-// Stripe webhook. On a completed checkout, grant the purchased entitlement to
-// the user from the session metadata. Idempotent: the entitlements table has a
-// unique (user_id, product_code) constraint and duplicates are ignored, so retried
-// webhooks are safe.
+// Stripe webhook. Unlocks what a completed checkout paid for. The page the
+// buyer returns to does the same, so this is the safety net for buyers who
+// close the tab before returning. Every unlock is idempotent.
 export async function POST(req: Request) {
   if (!stripe) return Response.json({ error: 'stripe_not_configured' }, { status: 503 });
 
@@ -60,39 +55,21 @@ export async function POST(req: Request) {
   // completes unpaid and the money arrives later.
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = event.data.object as Stripe.Checkout.Session;
-    const userId = session.metadata?.user_id;
-    const productCode = session.metadata?.product_code || 'premium';
-    const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : null;
-
-    if (session.metadata?.kind === REPORT_KIND || session.metadata?.kind === PAIR_KIND) {
-      // Detailed or couple report: unlock what the payment was made for.
-      try {
-        const result = await fulfil(session);
-        if (result && !result.confirmed) done = false;
-      } catch (e) {
-        console.error('[webhook] failed to unlock report', e);
-        done = false;
-      }
-    } else if (session.metadata?.kind === 'tip') {
+    if (session.metadata?.kind === 'tip') {
       // Tips unlock nothing; a confirmed one is counted here, once.
       if (session.payment_status === 'paid') await countEvent('tip_paid', session.metadata.locale);
     } else if (session.payment_status === 'unpaid') {
       // A delayed payment that has not arrived yet: wait for the async event.
-    } else if (isUuid(userId)) {
+    } else {
+      // A report, a couple report or premium: unlock what was paid for.
       try {
-        const granted = await getSql()`
-          insert into entitlements (user_id, product_code, source, stripe_payment_intent_id)
-          values (${userId}, ${productCode}, 'stripe', ${paymentIntent})
-          on conflict (user_id, product_code) do nothing returning user_id`;
-        const locale = sessionLocale(session);
-        if (granted.length > 0) await countEvent('premium_paid', locale);
-        if (!(await confirmByEmail(session, 'premium', getQuiz(locale).premiumProduct, `${appUrl()}${localePath(locale, '/')}`, false))) done = false;
-      } catch (error) {
-        console.error('[webhook] failed to grant entitlement', error);
+        const result = await fulfil(session);
+        if (!result) console.warn('[webhook] paid checkout session with nothing to unlock', session.id);
+        else if (!result.confirmed) done = false;
+      } catch (e) {
+        console.error('[webhook] failed to unlock purchase', e);
         done = false;
       }
-    } else {
-      console.warn('[webhook] checkout.session.completed without a valid user_id in metadata');
     }
   }
 

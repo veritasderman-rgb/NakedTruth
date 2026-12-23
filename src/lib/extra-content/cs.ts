@@ -85,6 +85,7 @@ const ui = {
   shareHint: 'Sdílí se jen tři nejplnější poháry — bez odkazu na tvůj výsledek a bez ostatních odpovědí.',
   shareCopied: 'Odkaz zkopírován',
   shareText: 'Moje nejplnější poháry v Kinkometru. Jaké máš ty?',
+  inviteText: 'Udělej si stejný test jako já. Uvidíme jen to, co ani jeden z nás neodmítl.',
   shareMetaTitle: 'Moje poháry v Kinkometru: {cups}',
   shareMetaDesc: 'Kinkometr změří {n} oblastí toho, co tě v posteli láká. Anonymně, zdarma a za pár minut.',
   shareKicker: 'Něčí nejplnější poháry',
