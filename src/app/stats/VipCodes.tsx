@@ -1,12 +1,13 @@
 import { revalidatePath } from 'next/cache';
 import { appUrl } from '@/lib/app-url';
 import { getSql } from '@/lib/db';
+import { safeEqual } from '@/lib/safe-equal';
 import { newVipCode, normalizeVipCode } from '@/lib/vip';
 
 // The stats key doubles as the owner's password for these actions.
 function allowed(form: FormData): boolean {
   const secret = process.env.STATS_KEY;
-  return !!secret && form.get('key') === secret;
+  return !!secret && safeEqual(form.get('key'), secret);
 }
 
 async function createCode(form: FormData) {

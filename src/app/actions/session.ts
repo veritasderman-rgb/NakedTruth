@@ -2,6 +2,7 @@
 
 import { getSql, isUuid } from '@/lib/db';
 import { sendInviteEmail, sendResultsReadyEmail } from '@/lib/mail';
+import { underMailLimit } from '@/lib/mail-throttle';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { isLocale, localePath, DEFAULT_LOCALE, type Locale } from '@/lib/i18n';
@@ -10,6 +11,10 @@ import { consumeVip, rememberedVip } from '@/lib/vip';
 import { countEvent } from '@/lib/events';
 
 type Sql = ReturnType<typeof getSql>;
+
+// Invitations per day: from one session, and to one address.
+const INVITES_PER_SESSION = 5;
+const INVITES_PER_ADDRESS = 3;
 
 async function getBaseUrl() {
   if (process.env.NEXT_PUBLIC_APP_URL && process.env.NEXT_PUBLIC_APP_URL !== 'undefined') {
@@ -237,14 +242,17 @@ export async function invitePartner(sessionId: string, token: string, partnerBEm
 
   // 1. Session and couple info
   const [session] = await sql`
-    select couple_id, partner_b_access_token, partner_b_completed_at from sessions
+    select couple_id, partner_a_user_id, partner_b_access_token, partner_b_completed_at from sessions
     where id = ${sessionId} and partner_a_access_token = ${token}`;
   if (!session) throw new Error('Session not found');
 
   // 2. Get or create User B, attach to session + couple. Once B has answered,
   // the answers belong to the attached user, who must not be replaced.
   if (!session.partner_b_completed_at) {
-    const userBId = await getOrCreateUser(sql, normalizedEmail);
+    let userBId = await getOrCreateUser(sql, normalizedEmail);
+    // Partner A's own address (a shared mailbox): B still needs a user of their
+    // own, or B's answers would overwrite A's.
+    if (userBId === session.partner_a_user_id) userBId = await getOrCreateUser(sql);
     await sql`
       update sessions set partner_b_user_id = ${userBId}
       where id = ${sessionId} and partner_b_completed_at is null`;
@@ -260,7 +268,11 @@ export async function invitePartner(sessionId: string, token: string, partnerBEm
   const locale = await getLocale();
   const inviteLink = `${baseUrl}${localePath(locale, `/session/${sessionId}?token=${session.partner_b_access_token}`)}`;
 
-  if (normalizedEmail) {
+  if (
+    normalizedEmail &&
+    (await underMailLimit(`invite-session:${sessionId}`, INVITES_PER_SESSION)) &&
+    (await underMailLimit(`invite:${normalizedEmail}`, INVITES_PER_ADDRESS))
+  ) {
     await sendInviteEmail(normalizedEmail, inviteLink, locale);
   }
 

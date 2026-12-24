@@ -1,28 +1,17 @@
 'use server';
 
-import { createHash } from 'crypto';
 import { appUrl } from '@/lib/app-url';
 import { getSql, isUuid } from '@/lib/db';
 import { countEvent } from '@/lib/events';
 import { getExtra } from '@/lib/extra-content';
 import { DEFAULT_LOCALE, fmt, isLocale, localePath, type Locale } from '@/lib/i18n';
 import { isMailConfigured, normalizeEmail, sendLinksEmail } from '@/lib/mail';
+import { underMailLimit } from '@/lib/mail-throttle';
 
 export type AccessResult = 'sent' | 'invalid' | 'throttled' | 'unavailable' | 'failed';
 
 // E-mails per address and day, over both actions below.
 const DAILY_LIMIT = 3;
-
-// Counts this attempt and says whether the address is still under the limit.
-// Keyed by a hash, so the table holds no addresses.
-async function underLimit(email: string): Promise<boolean> {
-  const key = createHash('sha256').update(email).digest('hex');
-  const [row] = await getSql()`
-    insert into mail_throttle (key, day, count) values (${key}, current_date, 1)
-    on conflict (key, day) do update set count = mail_throttle.count + 1
-    returning count`;
-  return row.count <= DAILY_LIMIT;
-}
 
 // Every private link stored for an address: Kinkometr results (and their paid
 // reports) and couples-quiz sessions the address took part in.
@@ -61,7 +50,7 @@ export async function saveResultEmail(id: string, rawEmail: string, rawLocale: s
   if (!isMailConfigured()) return 'unavailable';
   const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   try {
-    if (!(await underLimit(email))) return 'throttled';
+    if (!(await underMailLimit(email, DAILY_LIMIT))) return 'throttled';
     const sql = getSql();
     const saved = await sql`update kink_profiles set email = ${email} where id = ${id} and email is null returning id`;
     if (saved.length === 0) return 'invalid';
@@ -86,7 +75,7 @@ export async function requestLinks(rawEmail: string, rawLocale: string): Promise
   if (!isMailConfigured()) return 'unavailable';
   const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   try {
-    if (!(await underLimit(email))) return 'throttled';
+    if (!(await underMailLimit(email, DAILY_LIMIT))) return 'throttled';
     await countEvent('links_requested', locale);
     const links = await linksFor(email, locale);
     if (links.length > 0) await sendLinksEmail(email, locale, links);
