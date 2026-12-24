@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSql } from '@/lib/db';
 import { EVENTS } from '@/lib/events';
+import { safeEqual } from '@/lib/safe-equal';
 import VipCodes from './VipCodes';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ const FUNNEL = ['kink_intro_view', 'kink_start', 'kink_round1_done', 'kink_saved
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ key?: string; days?: string }> }) {
   const { key, days: rawDays } = await searchParams;
   const secret = process.env.STATS_KEY;
-  if (!secret || key !== secret) notFound();
+  if (!secret || !safeEqual(key, secret)) notFound();
 
   const days = Math.max(1, Math.min(365, Number.parseInt(rawDays ?? '30', 10) || 30));
   const sql = getSql();

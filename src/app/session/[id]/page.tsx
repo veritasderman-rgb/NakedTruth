@@ -93,7 +93,10 @@ export default async function SessionPage({
         from answers where session_id = ${id}`;
 
       const myUserId = role === "partner_a" ? session.partner_a_user_id : session.partner_b_user_id;
-      return <ComparisonView session={session} questions={questions} answers={answers} myUserId={myUserId} token={token} locale={locale} t={t} />;
+      // Only what the client component needs: props are sent to the browser, and
+      // the session row holds both partners' access tokens.
+      const view = { id: session.id, partner_a_user_id: session.partner_a_user_id, partner_b_user_id: session.partner_b_user_id };
+      return <ComparisonView session={view} questions={questions} answers={answers} myUserId={myUserId} token={token} locale={locale} t={t} />;
     }
 
     // If I'm done but partner isn't, show invite/waiting
