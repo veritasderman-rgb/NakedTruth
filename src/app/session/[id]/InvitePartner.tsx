@@ -27,6 +27,7 @@ export default function InvitePartner({
 }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [throttled, setThrottled] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [canShare, setCanShare] = useState(false);
 
@@ -45,8 +46,9 @@ export default function InvitePartner({
     if (!invite) return;
     setLoading(true);
     try {
-      await invitePartner(sessionId, invite.token, email);
-      setEmail("");
+      const result = await invitePartner(sessionId, invite.token, email);
+      setThrottled(result.throttled);
+      if (!result.throttled) setEmail("");
     } catch (error) {
       console.error(error);
     } finally {
@@ -173,6 +175,7 @@ export default function InvitePartner({
             <Button type="submit" variant="secondary" className="w-full" disabled={loading || !email}>
               {loading ? t.sending : t.sendInvite}
             </Button>
+            {throttled && <p role="alert" className="text-xs text-center text-muted-foreground">{t.inviteThrottled}</p>}
           </form>
           </>)}
         </CardContent>

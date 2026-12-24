@@ -97,6 +97,7 @@ export const fr: QuizContent = {
   orByEmail: 'Ou envoyer par e-mail',
   partnerEmail: 'E-mail de ton ou ta partenaire',
   sendInvite: 'Envoyer l’invitation',
+  inviteThrottled: 'Impossible d’envoyer cette invitation par e-mail : la limite du jour est atteinte. Partage plutôt le lien ci-dessus.',
   waitingJoin: 'On attend que ton ou ta partenaire nous rejoigne...',
   waitingFinish: 'On attend que ton ou ta partenaire termine...',
   doneTextGuest: 'C’est terminé pour toi. L’autre personne répond encore, les résultats s’afficheront ici ensuite.',

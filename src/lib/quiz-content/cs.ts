@@ -95,6 +95,7 @@ const dict = {
   orByEmail: 'Nebo poslat e-mailem',
   partnerEmail: 'Partnerův e-mail',
   sendInvite: 'Poslat pozvánku',
+  inviteThrottled: 'Pozvánku se nepodařilo poslat e-mailem, dnešní limit je vyčerpaný. Pošlete partnerovi odkaz výše.',
   waitingJoin: 'Čekáme, až se partner připojí...',
   waitingFinish: 'Čekáme na dokončení partnerem...',
   doneTextGuest: 'Máte hotovo. Partner ještě odpovídá, výsledky se tu objeví, až dokončí.',

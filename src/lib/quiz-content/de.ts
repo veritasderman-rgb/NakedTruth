@@ -96,6 +96,7 @@ export const de: QuizContent = {
   orByEmail: 'Oder per E-Mail senden',
   partnerEmail: 'E-Mail deines Gegenübers',
   sendInvite: 'Einladung senden',
+  inviteThrottled: 'Diese Einladung konnten wir nicht per E-Mail senden, das Tageslimit ist erreicht. Teile stattdessen den Link oben.',
   waitingJoin: 'Wir warten, bis dein Gegenüber dazukommt...',
   waitingFinish: 'Wir warten, bis dein Gegenüber fertig ist...',
   doneTextGuest: 'Du bist fertig. Dein Gegenüber antwortet noch, die Ergebnisse erscheinen danach hier.',

@@ -268,15 +268,17 @@ export async function invitePartner(sessionId: string, token: string, partnerBEm
   const locale = await getLocale();
   const inviteLink = `${baseUrl}${localePath(locale, `/session/${sessionId}?token=${session.partner_b_access_token}`)}`;
 
-  if (
-    normalizedEmail &&
-    (await underMailLimit(`invite-session:${sessionId}`, INVITES_PER_SESSION)) &&
-    (await underMailLimit(`invite:${normalizedEmail}`, INVITES_PER_ADDRESS))
-  ) {
+  if (normalizedEmail) {
+    if (
+      !(await underMailLimit(`invite-session:${sessionId}`, INVITES_PER_SESSION)) ||
+      !(await underMailLimit(`invite:${normalizedEmail}`, INVITES_PER_ADDRESS))
+    ) {
+      return { success: false, throttled: true, inviteLink };
+    }
     await sendInviteEmail(normalizedEmail, inviteLink, locale);
   }
 
-  return { success: true, inviteLink };
+  return { success: true, throttled: false, inviteLink };
 }
 
 // Starts another round for the couple of a session the caller took part in. The

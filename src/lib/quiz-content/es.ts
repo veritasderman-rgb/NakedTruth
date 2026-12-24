@@ -98,6 +98,7 @@ export const es: QuizContent = {
   orByEmail: 'O enviar por correo',
   partnerEmail: 'Correo de tu pareja',
   sendInvite: 'Enviar invitación',
+  inviteThrottled: 'No hemos podido enviar esta invitación por e-mail: se ha alcanzado el límite de hoy. Comparte el enlace de arriba.',
   waitingJoin: 'Esperando a que tu pareja se una...',
   waitingFinish: 'Esperando a que tu pareja termine...',
   doneTextGuest: 'Tu parte ya está hecha. Tu pareja aún está respondiendo; los resultados aparecerán aquí después.',
